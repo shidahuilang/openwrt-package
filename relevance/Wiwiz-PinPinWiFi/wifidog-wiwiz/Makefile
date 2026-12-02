@@ -8,13 +8,14 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=wifidog-wiwiz
-PKG_VERSION:=20261107
+PKG_VERSION:=20261129
 PKG_RELEASE=$(PKG_SOURCE_VERSION)
 
 PKG_FIXUP:=autoreconf
 PKG_INSTALL:=1
 
 include $(INCLUDE_DIR)/package.mk
+TARGET_CFLAGS += -std=gnu11
 
 define Package/wifidog-wiwiz
   SUBMENU:=Portal
