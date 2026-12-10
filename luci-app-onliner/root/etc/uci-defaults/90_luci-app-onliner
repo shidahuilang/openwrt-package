@@ -1,0 +1,27 @@
+#!/bin/sh
+
+PATH="/usr/sbin:/usr/bin:/sbin:/bin"
+export PATH
+
+[ -n "$IPKG_INSTROOT" ] && exit 0
+
+changed=0
+
+if [ -z "$(uci -q get onliner.settings 2>/dev/null)" ]; then
+	uci -q set onliner.settings=settings
+	changed=1
+fi
+
+if [ -z "$(uci -q get onliner.settings.scan_enabled 2>/dev/null)" ]; then
+	uci -q set onliner.settings.scan_enabled='1'
+	changed=1
+fi
+
+if [ -z "$(uci -q get onliner.settings.scan_interval 2>/dev/null)" ]; then
+	uci -q set onliner.settings.scan_interval='60'
+	changed=1
+fi
+
+[ "$changed" = "1" ] && uci -q commit onliner
+
+exit 0
