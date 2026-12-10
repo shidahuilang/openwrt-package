@@ -1,0 +1,11 @@
+# Managed by luci-app-onliner.
+
+config settings 'settings'
+	option scan_enabled '1'
+	option scan_interval '60'
+
+# Device aliases are stored as sections associated by MAC address:
+#
+# config device
+# 	option mac 'AA:BB:CC:DD:EE:FF'
+# 	option alias 'Living room TV'
