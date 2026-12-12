@@ -4,7 +4,8 @@
 		"read": {
 			"ubus": {
 				"luci-rpc": [ "getHostHints" ],
-				"file": [ "exec" ]
+				"file": [ "exec" ],
+				"uci": [ "changes", "get" ]
 			},
 			"file": {
 				"/bin/sh /usr/share/onliner/onliner.sh": [ "exec" ],
@@ -14,6 +15,9 @@
 			"uci": [ "onliner" ]
 		},
 		"write": {
+			"ubus": {
+				"uci": [ "add", "apply", "commit", "confirm", "delete", "set" ]
+			},
 			"uci": [ "onliner" ]
 		}
 	}
