@@ -13,6 +13,8 @@ PKG_LICENSE_FILES:=LICENSE
 
 PKG_MAINTAINER:=Álvaro Fernández Rojas <noltari@gmail.com>
 
+PKG_APK_VERSION:=$(subst -138a1,~138a1,$(patsubst v%,%,$(PKG_VERSION)))-r$(PKG_RELEASE)
+
 include $(INCLUDE_DIR)/package.mk
 
 TAR_OPTIONS:=--strip-components 1 $(TAR_OPTIONS)

@@ -128,11 +128,35 @@ function parseHosts(result, hints, aliases) {
 	});
 
 	hosts.sort(function(a, b) {
-		var left = (a.alias || a.name || '').toLowerCase();
-		var right = (b.alias || b.name || '').toLowerCase();
+		var left = a.ipv4.length ? a.ipv4[0] : null;
+		var right = b.ipv4.length ? b.ipv4[0] : null;
 
-		if (left !== right)
-			return left < right ? -1 : 1;
+		/* IPv4 hosts first, ordered numerically by their lowest IPv4 address. */
+		if (left && right) {
+			var diff = compareIPv4(left, right);
+
+			if (diff !== 0)
+				return diff;
+		}
+		else if (left) {
+			return -1;
+		}
+		else if (right) {
+			return 1;
+		}
+		else {
+			var left6 = a.ipv6.length ? a.ipv6[0] : '';
+			var right6 = b.ipv6.length ? b.ipv6[0] : '';
+
+			if (left6 !== right6)
+				return left6 < right6 ? -1 : 1;
+		}
+
+		var leftName = (a.alias || a.name || '').toLowerCase();
+		var rightName = (b.alias || b.name || '').toLowerCase();
+
+		if (leftName !== rightName)
+			return leftName < rightName ? -1 : 1;
 
 		return a.mac < b.mac ? -1 : (a.mac > b.mac ? 1 : 0);
 	});
@@ -197,20 +221,6 @@ function addressContent(host) {
 	return lines.length ? E('div', {}, lines) : '-';
 }
 
-function nameContent(host) {
-	if (!host.alias)
-		return host.name || '-';
-
-	var children = [ E('strong', { 'style': 'word-break:break-all' }, host.alias) ];
-
-	if (host.name && host.name !== host.alias)
-		children.push(E('div', {
-			'style': 'color:#777;font-size:90%;word-break:break-all'
-		}, host.name));
-
-	return E('div', {}, children);
-}
-
 return view.extend({
 	load: function() {
 		return Promise.all([
@@ -227,15 +237,40 @@ return view.extend({
 		]);
 	},
 
-	rowForHost: function(host) {
-		return [
-			nameContent(host),
-			addressContent(host),
-			host.mac,
+	nameContent: function(host) {
+		var children = [];
+
+		if (host.alias) {
+			children.push(E('strong', {
+				'style': 'word-break:break-all'
+			}, host.alias));
+
+			if (host.name && host.name !== host.alias)
+				children.push(E('div', {
+					'style': 'color:#777;font-size:90%;word-break:break-all'
+				}, host.name));
+		}
+		else {
+			children.push(E('div', {
+				'style': 'word-break:break-all'
+			}, host.name || '-'));
+		}
+
+		children.push(E('div', { 'style': 'margin-top:.25em' }, [
 			E('button', {
 				'class': 'btn cbi-button cbi-button-action',
 				'click': ui.createHandlerFn(this, 'handleEditAlias', host.mac)
 			}, host.alias ? _('编辑别名') : _('设置别名'))
+		]));
+
+		return E('div', {}, children);
+	},
+
+	rowForHost: function(host) {
+		return [
+			this.nameContent(host),
+			addressContent(host),
+			host.mac
 		];
 	},
 
@@ -466,15 +501,14 @@ return view.extend({
 		var summary = E('div', { 'class': 'cbi-map-descr' },
 			_('正在收集数据…'));
 
-		var table = E('table', { 'id': 'onliner-table', 'class': 'table' }, [
+		var table = E('table', { 'id': 'onliner-table-ipv4', 'class': 'table' }, [
 			E('tr', { 'class': 'tr table-titles' }, [
-				E('th', { 'class': 'th col-3' }, _('设备名称')),
+				E('th', { 'class': 'th col-4' }, _('设备名称')),
 				E('th', { 'class': 'th col-5' }, _('IP 地址')),
-				E('th', { 'class': 'th col-2' }, _('MAC 地址')),
-				E('th', { 'class': 'th col-2' }, _('操作'))
+				E('th', { 'class': 'th col-3' }, _('MAC 地址'))
 			]),
 			E('tr', { 'class': 'tr placeholder' }, [
-				E('td', { 'class': 'td', 'colspan': 4 },
+				E('td', { 'class': 'td', 'colspan': 3 },
 					E('em', {}, _('正在收集数据…')))
 			])
 		]);
@@ -482,7 +516,7 @@ return view.extend({
 		var container = E('div', { 'class': 'cbi-map' }, [
 			E('h2', {}, _('在线用户')),
 			E('div', { 'class': 'cbi-map-descr' },
-				_('通过 ARP/NDP 邻居表统计在线设备，设备别名按 MAC 保存。静态 IPv4 扫描在后台执行，不会阻塞列表刷新。')),
+				_('通过 ARP/NDP 邻居表统计在线设备，设备别名按 MAC 保存。点击设备名称下方的“设置别名”按钮可修改别名；静态 IPv4 扫描在后台执行，不会阻塞列表刷新。')),
 			E('div', { 'class': 'cbi-section' }, [
 				summary,
 				E('div', { 'class': 'cbi-section-node' }, table)
