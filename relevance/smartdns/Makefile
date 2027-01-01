@@ -6,14 +6,14 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=smartdns
-PKG_VERSION:=48.5
+PKG_VERSION:=48.5.20261231
 PKG_RELEASE:=1
 
-PKG_SOURCE_VERSION:=2cfe33407d6effb547759c97b775940f0407ff96
+PKG_SOURCE_VERSION:=2af7a44c5b09cf2a5820653e37e2980c180001ad
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_SOURCE_VERSION).tar.gz
 PKG_SOURCE_URL:=https://codeload.github.com/pymumu/smartdns/tar.gz
 PKG_SOURCE_URL_FILE:=$(PKG_SOURCE_VERSION)
-PKG_HASH:=5916b9c28a3e59bfcdbd71f798bda531234313bae3cb65fa05e59b26dbc2335d
+PKG_HASH:=502f830a455dfe8a01b931bde70b07beddb17161595c414960add42eacae2df0
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_SOURCE_VERSION)
 
 SMARTDNS_WEBUI_SOURCE_VERSION:=67605469753e20aec4aab355e69e8b8d9398c9b9
@@ -30,9 +30,14 @@ PKG_BUILD_PARALLEL:=1
 
 # node compile is slow, so do not use it, download node manually.
 # PACKAGE_smartdns-ui:node/host
-PKG_BUILD_DEPENDS:=PACKAGE_smartdns-ui:rust/host
+ifneq ($(wildcard $(INCLUDE_DIR)/rust-package.mk),)
+  RUST_MK_DIR:=$(INCLUDE_DIR)
+else
+  RUST_MK_DIR:=$(TOPDIR)/feeds/packages/lang/rust
+  PKG_BUILD_DEPENDS+=PACKAGE_smartdns-ui:rust/host
+endif
 
-include $(TOPDIR)/feeds/packages/lang/rust/rust-package.mk
+include $(RUST_MK_DIR)/rust-package.mk
 include $(INCLUDE_DIR)/package.mk
 
 MAKE_VARS += VER=$(PKG_VERSION)
@@ -75,6 +80,9 @@ define Package/smartdns/install
 	$(INSTALL_CONF) $(PKG_BUILD_DIR)/package/openwrt/blacklist-ip.conf $(1)/etc/smartdns/blacklist-ip.conf
 	$(INSTALL_CONF) $(PKG_BUILD_DIR)/package/openwrt/custom.conf $(1)/etc/smartdns/custom.conf
 	$(INSTALL_CONF) $(PKG_BUILD_DIR)/package/openwrt/files/etc/config/smartdns $(1)/etc/config/smartdns
+	$(INSTALL_DIR) $(1)/lib/upgrade/keep.d
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/package/openwrt/files/lib/upgrade/smartdns.sh $(1)/lib/upgrade/smartdns.sh
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/package/openwrt/files/lib/upgrade/keep.d/smartdns $(1)/lib/upgrade/keep.d/smartdns
 endef
 
 define Package/smartdns-ui
